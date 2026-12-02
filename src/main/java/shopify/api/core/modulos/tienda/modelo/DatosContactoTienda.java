@@ -9,5 +9,6 @@ public record DatosContactoTienda(
         String subdominio,
         String moneda,
         String correoContacto,
-        String correoPropietario) {
+        String correoPropietario,
+        String zonaHoraria) {
 }

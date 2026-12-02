@@ -26,6 +26,14 @@ public interface PasarelaEnLinea {
     /** Reembolsa un cargo por el monto exacto en centavos. Un rechazo o un fallo de red devuelve aprobado = false. */
     ResultadoReembolso reembolsar(String intentoId, long montoCentavos);
 
+    /**
+     * Marca y últimos cuatro dígitos de la tarjeta de un cobro aprobado, para el comprobante. Se consulta en el momento y
+     * no se guarda (PAG-009). Un fallo o un pago sin tarjeta devuelve vacío.
+     */
+    default java.util.Optional<DatosTarjeta> datosTarjeta(String intentoId) {
+        return java.util.Optional.empty();
+    }
+
     /** Verifica la firma del webhook y devuelve el evento. Firma inválida → 403 PAG-003. */
     EventoPasarela verificarWebhook(String cuerpo, String firma);
 }

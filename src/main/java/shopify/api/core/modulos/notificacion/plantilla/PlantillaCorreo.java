@@ -78,6 +78,62 @@ public final class PlantillaCorreo {
         return this;
     }
 
+    /** Una fila de la tabla de líneas: descripción (con nota opcional debajo), cantidad, precio e importe. */
+    public record Fila(String descripcion, String nota, String cantidad, String precio, String importe) {
+    }
+
+    public PlantillaCorreo subtitulo(String texto) {
+        bloques.add("<h2 style=\"margin:8px 0 12px 0;font-family:" + FUENTE + ";font-size:16px;line-height:22px;font-weight:700;color:"
+                + MARINO + ";\">" + escapar(texto) + "</h2>");
+        return this;
+    }
+
+    /** Tabla de productos del comprobante: Producto, Cant., Precio e Importe. */
+    public PlantillaCorreo lineas(List<Fila> filas) {
+        String celdaCabecera = "padding:10px 12px;background:#F8FAFC;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:"
+                + TEXTO_SUAVE + ";";
+        StringBuilder s = new StringBuilder("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" "
+                + "style=\"margin:0 0 16px 0;border:1px solid #E2E8F0;border-radius:12px;border-collapse:separate;\">"
+                + "<tr><td style=\"" + celdaCabecera + "\">Producto</td><td align=\"center\" style=\"" + celdaCabecera
+                + "\">Cant.</td><td align=\"right\" style=\"" + celdaCabecera + "\">Precio</td><td align=\"right\" style=\""
+                + celdaCabecera + "\">Importe</td></tr>");
+        for (Fila fila : filas) {
+            String borde = "border-top:1px solid #E2E8F0;";
+            s.append("<tr><td style=\"padding:12px;font-size:14px;line-height:20px;font-weight:700;color:").append(MARINO).append(";")
+                    .append(borde).append("\">").append(escapar(fila.descripcion()));
+            if (fila.nota() != null && !fila.nota().isBlank()) {
+                s.append("<div style=\"margin-top:2px;font-size:12px;font-weight:400;color:").append(TEXTO_SUAVE).append(";\">")
+                        .append(escapar(fila.nota())).append("</div>");
+            }
+            s.append("</td><td align=\"center\" style=\"padding:12px;font-size:14px;color:").append(TEXTO).append(";").append(borde)
+                    .append("\">").append(escapar(fila.cantidad())).append("</td>")
+                    .append("<td align=\"right\" style=\"padding:12px;font-size:14px;color:").append(TEXTO).append(";").append(borde)
+                    .append("white-space:nowrap;\">").append(escapar(fila.precio())).append("</td>")
+                    .append("<td align=\"right\" style=\"padding:12px;font-size:14px;font-weight:700;color:").append(MARINO).append(";")
+                    .append(borde).append("white-space:nowrap;\">").append(escapar(fila.importe())).append("</td></tr>");
+        }
+        bloques.add(s.append("</table>").toString());
+        return this;
+    }
+
+    /** Totales alineados a la derecha, con la fila final (el total) destacada. */
+    public PlantillaCorreo totales(List<Detalle> filas, Detalle total) {
+        StringBuilder s = new StringBuilder("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" "
+                + "style=\"margin:0 0 20px 0;\">");
+        for (Detalle fila : filas) {
+            s.append("<tr><td style=\"padding:6px 4px;font-size:14px;color:").append(TEXTO_SUAVE).append(";\">")
+                    .append(escapar(fila.etiqueta())).append("</td><td align=\"right\" style=\"padding:6px 4px;font-size:14px;color:")
+                    .append(TEXTO).append(";white-space:nowrap;\">").append(escapar(fila.valor())).append("</td></tr>");
+        }
+        s.append("<tr><td style=\"padding:12px 4px 0 4px;border-top:2px solid ").append(MENTA)
+                .append(";font-size:16px;font-weight:700;color:").append(MARINO).append(";\">").append(escapar(total.etiqueta()))
+                .append("</td><td align=\"right\" style=\"padding:12px 4px 0 4px;border-top:2px solid ").append(MENTA)
+                .append(";font-size:20px;font-weight:700;color:").append(MARINO).append(";white-space:nowrap;\">")
+                .append(escapar(total.valor())).append("</td></tr></table>");
+        bloques.add(s.toString());
+        return this;
+    }
+
     /** Caja de aviso (seguridad o nota importante). */
     public PlantillaCorreo aviso(String texto) {
         bloques.add("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:4px 0 16px 0;\">"

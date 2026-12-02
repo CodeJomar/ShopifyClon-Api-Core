@@ -217,7 +217,8 @@ public class CheckoutServicio {
             BigDecimal precio = precios.precioUnitario(variante);
             lineas.add(new NuevaLinea(variante.varianteId(), variante.tituloProducto(), variante.tituloVariante(),
                     variante.sku(), linea.cantidad(), precio, Dinero.multiplicar(precio, linea.cantidad()),
-                    variante.requiereEnvio()));
+                    variante.requiereEnvio(), precios.conCampana(variante) ? variante.precioLista() : null,
+                    precios.conCampana(variante) ? variante.campana() : null));
             lineasCalculo.add(new LineaCalculo(precio, linea.cantidad(), variante.requiereEnvio()));
         }
 

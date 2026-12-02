@@ -1,5 +1,6 @@
 package shopify.api.core.modulos.orden.servicio;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -8,7 +9,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import shopify.api.core.comun.excepcion.RecursoNoEncontradoException;
 import shopify.api.core.comun.websocket.VerificadorAccesoOrdenWs;
+import shopify.api.core.modulos.orden.modelo.ComprobanteOrden;
 import shopify.api.core.modulos.orden.modelo.DatosNotificacionOrden;
+import shopify.api.core.modulos.orden.repositorio.ItemOrdenRepositorio;
 import shopify.api.core.modulos.orden.modelo.DatosTiempoRealOrden;
 import shopify.api.core.modulos.orden.modelo.DatosTiempoRealPedido;
 import shopify.api.core.modulos.orden.repositorio.OrdenRepositorio;
@@ -20,6 +23,7 @@ public class OrdenDatosServicio implements VerificadorAccesoOrdenWs {
 
     private final OrdenRepositorio ordenes;
     private final PedidoServicio pedidos;
+    private final ItemOrdenRepositorio itemsOrden;
 
     @Transactional(readOnly = true)
     public DatosNotificacionOrden datosNotificacion(UUID ordenId) {
@@ -27,6 +31,25 @@ public class OrdenDatosServicio implements VerificadorAccesoOrdenWs {
                 .orElseThrow(() -> new RecursoNoEncontradoException("ORD-404", "No encontramos esa orden"));
         return new DatosNotificacionOrden(orden.getTiendaId(), orden.getNumeroOrden(), orden.getCorreoCliente(),
                 orden.getNombreCliente(), orden.getTotal(), orden.getTokenAcceso());
+    }
+
+    /** Comprobante de pago de una orden (R-032): líneas con su precio, descuentos, envío, impuestos y total. */
+    @Transactional(readOnly = true)
+    public ComprobanteOrden comprobante(UUID ordenId) {
+        var orden = ordenes.findFirstByIdAndEliminadoFalse(ordenId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("ORD-404", "No encontramos esa orden"));
+        String numeroPedido = orden.getPedidoId() == null ? null
+                : pedidos.buscarPorId(orden.getPedidoId()).map(p -> p.numeroPedido()).orElse(null);
+        List<ComprobanteOrden.Linea> lineas = itemsOrden.findByOrdenIdAndEliminadoFalseOrderByFechaCreacionAsc(ordenId).stream()
+                .map(i -> new ComprobanteOrden.Linea(i.getTituloProducto(), i.getTituloVariante(),
+                        i.getCantidad() == null ? 0 : i.getCantidad(), i.getPrecioUnitario(), i.getTotalLinea(),
+                        i.getPrecioLista(), i.getCampana()))
+                .toList();
+        return new ComprobanteOrden(orden.getId(), orden.getTiendaId(), orden.getNumeroOrden(), numeroPedido,
+                orden.getNombreCliente(), orden.getCorreoCliente(), orden.getTokenAcceso(), orden.getCodigoCupon(),
+                orden.getNombreTarifaEnvio(), orden.getSubtotal(), orden.getDescuentoTotal(), orden.getCostoEnvio(),
+                orden.getImpuestosTotal(), orden.getTotal(), Boolean.TRUE.equals(orden.getPreciosIncluyenImpuesto()),
+                orden.getFechaCreacion(), lineas);
     }
 
     @Transactional(readOnly = true)

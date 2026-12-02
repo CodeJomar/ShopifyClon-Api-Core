@@ -45,6 +45,13 @@ public class PasarelaEnLineaFalsa implements PasarelaEnLinea {
         return new IntentoPago(intentoId, "pi_test_secret_" + intentoId, "requires_payment_method");
     }
 
+    /** Tarjeta de prueba: Visa terminada en 4242 para los intentos que esta falsa creó. */
+    @Override
+    public java.util.Optional<DatosTarjeta> datosTarjeta(String intentoId) {
+        return intentoId != null && intentoId.startsWith("pi_test_") ? java.util.Optional.of(new DatosTarjeta("visa", "4242"))
+                : java.util.Optional.empty();
+    }
+
     /** Simula el rechazo con montos cuyos centavos terminan en 13 (p. ej. 10.13); el resto se aprueba. */
     @Override
     public ResultadoReembolso reembolsar(String intentoId, long montoCentavos) {

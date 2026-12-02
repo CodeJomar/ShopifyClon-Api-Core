@@ -9,6 +9,7 @@ import com.stripe.net.RequestOptions;
 import com.stripe.model.Refund;
 import com.stripe.net.Webhook;
 import com.stripe.param.PaymentIntentCreateParams;
+import com.stripe.param.PaymentIntentRetrieveParams;
 import com.stripe.param.RefundCreateParams;
 import java.util.Locale;
 import java.util.Optional;
@@ -77,6 +78,23 @@ public class StripePasarela implements PasarelaEnLinea {
             return new IntentoPago(intento.getId(), intento.getClientSecret(), intento.getStatus());
         } catch (StripeException ex) {
             throw new ConflictoEstadoException("PAG-002", "No pudimos recuperar el pago en línea. Intenta de nuevo");
+        }
+    }
+
+    @Override
+    public Optional<DatosTarjeta> datosTarjeta(String intentoId) {
+        if (secretKey == null || secretKey.isBlank() || intentoId == null) {
+            return Optional.empty();
+        }
+        try {
+            PaymentIntent intento = PaymentIntent.retrieve(intentoId,
+                    PaymentIntentRetrieveParams.builder().addExpand("latest_charge").build(), opciones());
+            var cargo = intento.getLatestChargeObject();
+            var tarjeta = cargo == null || cargo.getPaymentMethodDetails() == null ? null : cargo.getPaymentMethodDetails().getCard();
+            return tarjeta == null || tarjeta.getLast4() == null ? Optional.empty()
+                    : Optional.of(new DatosTarjeta(tarjeta.getBrand(), tarjeta.getLast4()));
+        } catch (StripeException | RuntimeException ex) {
+            return Optional.empty();
         }
     }
 
