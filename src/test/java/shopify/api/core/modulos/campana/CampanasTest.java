@@ -239,6 +239,12 @@ class CampanasTest extends PruebaIntegracionBase {
                 + "ORDER BY \"PrecioUnitario\" DESC LIMIT 1", BigDecimal.class,
                 UUID.fromString(pedido.get("ordenes").get(0).get("orden_id").asText()));
         assertThat(precioGuardado).isEqualByComparingTo("120.00");
+        // La línea recuerda el precio de lista y la campaña para el comprobante de pago
+        UUID ordenCreada = UUID.fromString(pedido.get("ordenes").get(0).get("orden_id").asText());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM \"ItemsOrden\" WHERE \"OrdenId\" = ? AND \"Campana\" = 'NAVIDAD' "
+                + "AND \"PrecioLista\" IS NOT NULL", Integer.class, ordenCreada)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT \"PrecioLista\" FROM \"ItemsOrden\" WHERE \"OrdenId\" = ? AND \"PrecioUnitario\" = 120.00",
+                BigDecimal.class, ordenCreada)).isEqualByComparingTo("150.00");
 
         // Un total de antes de la campaña ya no es válido
         String otro = agregar(null, a[1], 2);

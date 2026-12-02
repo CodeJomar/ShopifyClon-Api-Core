@@ -75,7 +75,7 @@ public class OrdenServicio {
         for (NuevaLinea linea : datos.lineas()) {
             items.saveAndFlush(new ItemOrdenEntidad(orden.getId(), linea.varianteId(), linea.tituloProducto(),
                     linea.tituloVariante(), linea.sku(), linea.cantidad(), linea.precioUnitario(), linea.totalLinea(),
-                    linea.requiereEnvio()));
+                    linea.requiereEnvio(), linea.precioLista(), linea.campana()));
         }
         return new OrdenCreada(orden.getId());
     }

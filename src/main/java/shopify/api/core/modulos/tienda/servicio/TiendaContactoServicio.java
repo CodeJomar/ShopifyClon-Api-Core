@@ -20,6 +20,6 @@ public class TiendaContactoServicio {
         var tienda = tiendas.findByIdAndEliminadoFalse(tiendaId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("TIE-404", "Esta tienda no está disponible"));
         return new DatosContactoTienda(tienda.getId(), tienda.getNombre(), tienda.getSubdominio(), tienda.getMoneda(),
-                tienda.getCorreoContacto(), tiendas.correoDelPropietario(tiendaId).orElse(null));
+                tienda.getCorreoContacto(), tiendas.correoDelPropietario(tiendaId).orElse(null), tienda.getZonaHoraria());
     }
 }

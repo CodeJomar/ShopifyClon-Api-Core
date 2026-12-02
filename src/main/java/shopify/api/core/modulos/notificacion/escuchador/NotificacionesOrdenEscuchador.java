@@ -13,6 +13,7 @@ import shopify.api.core.modulos.orden.eventos.OrdenCreadaEvento;
 import shopify.api.core.modulos.orden.modelo.DatosNotificacionOrden;
 import shopify.api.core.modulos.orden.servicio.OrdenDatosServicio;
 import shopify.api.core.modulos.pago.eventos.OrdenCanceladaEvento;
+import shopify.api.core.modulos.notificacion.servicio.ComprobanteServicio;
 import shopify.api.core.modulos.tienda.modelo.DatosContactoTienda;
 import shopify.api.core.modulos.tienda.servicio.TiendaContactoServicio;
 
@@ -24,6 +25,7 @@ public class NotificacionesOrdenEscuchador {
     private final EnviadorCorreo correo;
     private final OrdenDatosServicio ordenes;
     private final TiendaContactoServicio tiendas;
+    private final ComprobanteServicio comprobantes;
 
     @Value("${app.web.url-base:http://localhost:3000}")
     private String urlBase;
@@ -51,9 +53,8 @@ public class NotificacionesOrdenEscuchador {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void alPagarOrden(OrdenPagadaEvento evento) {
         NotificacionesUsuarioEscuchador.enviarSeguro("pago confirmado", () -> {
-            DatosNotificacionOrden orden = ordenes.datosNotificacion(evento.ordenId());
-            var mensaje = Plantillas.ordenPagada(orden.numeroOrden(), orden.nombreCliente());
-            correo.enviar(orden.correoCliente(), mensaje.asunto(), mensaje.texto(), mensaje.html());
+            var armado = comprobantes.armar(evento.ordenId());
+            correo.enviar(armado.destinatario(), armado.mensaje().asunto(), armado.mensaje().texto(), armado.mensaje().html());
         });
     }
 

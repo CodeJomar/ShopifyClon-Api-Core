@@ -158,6 +158,84 @@ public final class Plantillas {
                 "Renovamos la suscripción de " + tienda + ". Puedes seguir vendiendo sin interrupciones.", html);
     }
 
+    /**
+     * Comprobante de pago completo (R-032): pedido y orden, fecha, tienda, método de pago, comprador, cada producto con su
+     * cantidad y precio, descuentos, envío, impuestos y total. Va en el correo de pago confirmado, sin adjuntos.
+     */
+    public static Mensaje comprobante(DatosComprobante d) {
+        String asunto = "Pago confirmado de tu orden " + d.numeroOrden();
+        List<Detalle> datos = new java.util.ArrayList<>();
+        if (d.numeroPedido() != null) {
+            datos.add(new Detalle("Pedido", d.numeroPedido()));
+        }
+        datos.add(new Detalle("Orden", d.numeroOrden()));
+        datos.add(new Detalle("Tienda", d.tienda()));
+        datos.add(new Detalle("Fecha de pago", d.fechaPago()));
+        datos.add(new Detalle("Método de pago", d.metodoPago()));
+        datos.add(new Detalle("Comprador", d.comprador()));
+        datos.add(new Detalle("Correo", d.correoComprador()));
+
+        List<PlantillaCorreo.Fila> filas = new java.util.ArrayList<>();
+        for (DatosComprobante.Linea l : d.lineas()) {
+            String nota = l.precioLista() == null ? null : "Precio de lista " + dinero(l.precioLista(), d.moneda());
+            filas.add(new PlantillaCorreo.Fila(l.producto(), nota, String.valueOf(l.cantidad()), dinero(l.precioUnitario(), d.moneda()),
+                    dinero(l.importe(), d.moneda())));
+        }
+
+        List<Detalle> totales = new java.util.ArrayList<>();
+        totales.add(new Detalle("Subtotal", dinero(d.subtotal(), d.moneda())));
+        if (d.cupon() != null && d.descuentoCupon().signum() > 0) {
+            totales.add(new Detalle("Cupón " + d.cupon(), "-" + dinero(d.descuentoCupon(), d.moneda())));
+        }
+        totales.add(new Detalle(d.tarifaEnvio() == null ? "Envío" : "Envío (" + d.tarifaEnvio() + ")",
+                d.costoEnvio().signum() == 0 ? "Gratis" : dinero(d.costoEnvio(), d.moneda())));
+        if (d.impuestos().signum() > 0) {
+            totales.add(new Detalle(d.impuestosIncluidos() ? "Impuestos (incluidos en los precios)" : "Impuestos",
+                    dinero(d.impuestos(), d.moneda())));
+        }
+
+        PlantillaCorreo html = PlantillaCorreo.nuevo("Comprobante de tu pago de " + dinero(d.total(), d.moneda()), "Comprobante de pago")
+                .saludo(d.comprador())
+                .parrafo("Confirmamos el pago de tu orden. Guarda este correo: es tu comprobante.")
+                .detalles(datos)
+                .subtitulo("Detalle de tu compra")
+                .lineas(filas)
+                .totales(totales, new Detalle("Total pagado", dinero(d.total(), d.moneda())));
+        if (d.campana() != null && d.ahorroCampana().signum() > 0) {
+            html.aviso("Aprovechaste la campaña " + d.campana() + ": ahorraste " + dinero(d.ahorroCampana(), d.moneda())
+                    + " respecto al precio de lista. Ya está incluido en los precios de arriba.");
+        }
+        html.boton("Ver el estado de mi orden", d.enlace());
+
+        StringBuilder texto = new StringBuilder("Hola " + d.comprador() + ",\n\nConfirmamos el pago de tu orden. Este es tu comprobante.\n\n");
+        for (Detalle dato : datos) {
+            texto.append(dato.etiqueta()).append(": ").append(dato.valor()).append('\n');
+        }
+        texto.append("\nDetalle de tu compra\n");
+        for (DatosComprobante.Linea l : d.lineas()) {
+            texto.append("- ").append(l.producto()).append("  x").append(l.cantidad()).append("  ")
+                    .append(dinero(l.precioUnitario(), d.moneda())).append("  = ").append(dinero(l.importe(), d.moneda())).append('\n');
+        }
+        texto.append('\n');
+        for (Detalle fila : totales) {
+            texto.append(fila.etiqueta()).append(": ").append(fila.valor()).append('\n');
+        }
+        texto.append("Total pagado: ").append(dinero(d.total(), d.moneda())).append('\n');
+        if (d.campana() != null && d.ahorroCampana().signum() > 0) {
+            texto.append("\nCampaña ").append(d.campana()).append(": ahorraste ").append(dinero(d.ahorroCampana(), d.moneda()))
+                    .append(" (ya incluido en los precios).\n");
+        }
+        if (d.enlace() != null) {
+            texto.append("\nEstado de tu orden: ").append(d.enlace());
+        }
+        return new Mensaje(asunto, texto.toString(), html.html());
+    }
+
+    /** Monto con dos decimales y la moneda: «120.00 PEN». */
+    static String dinero(BigDecimal monto, String moneda) {
+        return monto.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() + " " + moneda;
+    }
+
     /** Motivo en lenguaje del comprador; un código desconocido se muestra tal cual. */
     static String motivoLegible(String motivo) {
         return switch (motivo == null ? "" : motivo) {

@@ -116,6 +116,45 @@ class NotificacionesTest extends PruebaIntegracionBase {
     }
 
     @Test
+    void elCorreoDePagoConfirmadoTraeElComprobanteCompleto() {
+        UUID orden = ordenDePrueba("#1010", "tok-comprobante");
+        jdbc.update("UPDATE \"Ordenes\" SET \"Subtotal\" = 96.00, \"DescuentoTotal\" = 0, \"CostoEnvio\" = 8.00, "
+                + "\"ImpuestosTotal\" = 0, \"Total\" = 104.00, \"NombreTarifaEnvio\" = 'Exprés', \"CodigoCupon\" = 'GRACIAS' WHERE \"Id\" = ?", orden);
+        UUID variante = jdbc.queryForObject("SELECT \"Id\" FROM \"VariantesProducto\" LIMIT 1", UUID.class);
+        // Dos líneas: una con campaña (lista 40, pagada a 32) y otra sin campaña
+        jdbc.update("INSERT INTO \"ItemsOrden\" (\"OrdenId\", \"VarianteId\", \"TituloProducto\", \"TituloVariante\", \"Cantidad\", "
+                + "\"PrecioUnitario\", \"TotalLinea\", \"PrecioLista\", \"Campana\") VALUES (?, ?, 'Lámpara de mesa', 'Blanca', 2, 32.00, 64.00, 40.00, 'NAVIDAD')",
+                orden, variante);
+        jdbc.update("INSERT INTO \"ItemsOrden\" (\"OrdenId\", \"VarianteId\", \"TituloProducto\", \"TituloVariante\", \"Cantidad\", "
+                + "\"PrecioUnitario\", \"TotalLinea\") VALUES (?, ?, 'Cable USB', 'Por defecto', 1, 32.00, 32.00)", orden, variante);
+        jdbc.update("INSERT INTO \"Pagos\" (\"OrdenId\", \"PasarelaPago\", \"TransaccionId\", \"Monto\", \"Moneda\", \"Estado\", \"Tipo\") "
+                + "VALUES (?, 'STRIPE', 'pi_test_comprobante', 104.00, 'USD', 'APROBADO', 'CARGO')", orden);
+
+        publicarEnTransaccion(new OrdenPagadaEvento(tienda, orden));
+
+        Correo correo = unCorreo();
+        assertThat(correo.getTo()).containsExactly("comprador@prueba.test");
+        assertThat(correo.getSubject()).contains("Pago confirmado").contains("#1010");
+        for (String esperado : List.of("Comprobante de pago", "#1010", "Lámpara de mesa - Blanca", "Cable USB", "32.00", "64.00", "Precio de lista 40.00",
+                "Cupón GRACIAS", "Envío (Exprés)", "8.00", "Total pagado", "104.00", "Tarjeta Visa terminada en 4242", "comprador@prueba.test",
+                "campaña Navidad", "ahorraste 16.00", "/orden/tok-comprobante")) {
+            assertThat(correo.getHtml()).as("html: " + esperado).contains(esperado);
+        }
+        assertThat(correo.getText()).contains("Tarjeta Visa terminada en 4242").contains("Total pagado: 104.00");
+    }
+
+    @Test
+    void elCorreoDePagoConfirmadoNoFallaSinLineasNiPagoRegistrado() {
+        UUID orden = ordenDePrueba("#1011", "tok-sin-pago");
+
+        publicarEnTransaccion(new OrdenPagadaEvento(tienda, orden));
+
+        Correo correo = unCorreo();
+        assertThat(correo.getSubject()).contains("#1011");
+        assertThat(correo.getHtml()).contains("Pago registrado").contains("Total pagado").contains("25.00");
+    }
+
+    @Test
     void unaOrdenCanceladaAvisaAlCompradorConSuMotivo() {
         UUID orden = ordenDePrueba("#1003", "tok-cancelada");
 

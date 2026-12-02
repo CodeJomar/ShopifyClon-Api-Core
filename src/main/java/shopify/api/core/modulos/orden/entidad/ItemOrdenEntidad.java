@@ -45,7 +45,22 @@ public class ItemOrdenEntidad extends AuditoriaEntidad {
     @Column(name = "\"RequiereEnvio\"", nullable = false)
     private Boolean requiereEnvio;
 
+    /** Precio de lista cuando una campaña rebajó el precio de la línea (R-032); nulo sin campaña. */
+    @Column(name = "\"PrecioLista\"")
+    private BigDecimal precioLista;
+
+    @Column(name = "\"Campana\"", length = 30)
+    private String campana;
+
     protected ItemOrdenEntidad() {
+    }
+
+    public ItemOrdenEntidad(UUID ordenId, UUID varianteId, String tituloProducto, String tituloVariante, String sku,
+                            int cantidad, BigDecimal precioUnitario, BigDecimal totalLinea, boolean requiereEnvio,
+                            BigDecimal precioLista, String campana) {
+        this(ordenId, varianteId, tituloProducto, tituloVariante, sku, cantidad, precioUnitario, totalLinea, requiereEnvio);
+        this.precioLista = precioLista;
+        this.campana = campana;
     }
 
     public ItemOrdenEntidad(UUID ordenId, UUID varianteId, String tituloProducto, String tituloVariante, String sku,
